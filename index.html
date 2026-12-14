@@ -80,7 +80,7 @@ Q.push(...[["Numerical Ability","Percentages","What is 5% of 120?",["1","12","11
 
 const lessons=[['Verbal Ability','Vocabulary and context clues','Use surrounding words, contrast signals (however, although), and examples to infer meaning. Learn synonyms, antonyms, and precise word usage.','For sentence completion, identify the logical relationship first: cause, contrast, condition, or purpose.'],['Verbal Ability','Grammar and sentence structure','Check subject–verb agreement, pronoun reference, verb tense, parallel structure, modifiers, and punctuation. Singular indefinite pronouns such as each generally take singular verbs.','Read the complete sentence aloud and identify the subject before choosing a verb.'],['Verbal Ability','Paragraph organization and reading','Look for topic sentences, chronological markers, cause-and-effect links, and transitions. In reading comprehension, answer only from the passage; distinguish stated facts from assumptions.','For inference questions, choose the conclusion best supported—not merely a statement that sounds reasonable.'],['Numerical Ability','Arithmetic, fractions, and percentages','Practice addition, subtraction, multiplication, division, fractions, decimals, ratios, averages, and percentage change. Convert percentages to decimals when multiplying.','Estimate first to catch unreasonable answers. Show each step and keep units consistent.'],['Numerical Ability','Sequences and word problems','Compare differences, ratios, alternating patterns, and squares. For word problems, list known values, identify what is asked, choose an operation, and verify the result.','Translate phrases carefully: “of” often means multiply; “per” often signals a rate.'],['General Information','1987 Philippine Constitution','Review the Preamble, national territory, principles and state policies, Bill of Rights, citizenship, suffrage, branches of government, constitutional commissions, and local government.','Know the broad structure and purpose of Articles II, III, VI, VII, VIII, IX, and X. Read the Constitution itself for exact wording.'],['General Information','RA 6713: ethical standards','Study public interest, professionalism, justness and sincerity, political neutrality, responsiveness, nationalism and patriotism, commitment to democracy, and simple living. Review prohibited acts and the SALN framework.','Apply the public-service test: is the action lawful, transparent, impartial, accountable, and free from private interest?'],['General Information','Peace, human rights, and environment','Review human dignity, equality, due process, non-discrimination, peaceful conflict resolution, environmental stewardship, pollution prevention, conservation, and sustainable practices.','Focus on principles and practical applications rather than memorizing isolated slogans.'],['Analytical Ability','Analogies, logic, and assumptions','Identify the exact relationship in an analogy (creator–creation, tool–function, cause–effect). In logic, distinguish what must follow from what may be true.','Do not assume that “some” means “all.” Test conclusions only against the premises given.'],['Analytical Ability','Data interpretation','Read chart titles, labels, units, and time periods. Calculate totals, differences, ratios, averages, and percentage changes carefully.','Check whether a question asks for an absolute change or a percentage change.'],['Clerical Ability','Alphabetical and numerical filing','Compare names letter by letter. Follow the filing rule given in the question, including treatment of spaces, hyphens, initials, and numbers.','Do not sort by how a name sounds; compare the written characters in order.'],['Clerical Ability','Spelling and proofreading','Review commonly confused words, doubled consonants, prefixes, suffixes, and vowel order. Proofread one word at a time.','Watch for omissions, repeated letters, and transposed letters.']];
 let state=JSON.parse(localStorage.getItem('cyxCSE')||'{"answered":0,"correct":0,"sessions":0,"daily":0,"best":0,"history":[],"subjectStats":{}}');state.subjectStats=state.subjectStats||{};let supabaseClient=null,cloudUser=null,cloudTimer=null;let active=null,idx=0,answers=[],timer=null,seconds=0,mode='practice',reviewed=false;
-const $=id=>document.getElementById(id);const level=()=>$('level').value;function save(){localStorage.setItem('cyxCSE',JSON.stringify(state));renderStats();if(cloudUser)queueCloudSave()}function allowed(q){return level()==='professional'?q[0]!=='Clerical Ability':q[0]!=='Analytical Ability'}function pool(subject='all'){return Q.filter(q=>allowed(q)&&(subject==='all'||q[0]===subject))}function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==p));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='practice')renderPractice();if(p==='progress')renderProgress();if(p==='lessons')renderLessons();if(p==='home')renderStats();window.scrollTo({top:0,behavior:'smooth'})}document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showPage(b.dataset.page));$('level').onchange=()=>{renderStats();renderPractice();$('mockInfo').textContent='Selected: '+level()+'; official practice length and time limit shown above.'};
+const $=id=>document.getElementById(id);const level=()=>$('level').value;function save(){state.updatedAt=new Date().toISOString();localStorage.setItem('cyxCSE',JSON.stringify(state));renderStats();if(cloudUser)queueCloudSave()}function allowed(q){return level()==='professional'?q[0]!=='Clerical Ability':q[0]!=='Analytical Ability'}function pool(subject='all'){return Q.filter(q=>allowed(q)&&(subject==='all'||q[0]===subject))}function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==p));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='practice')renderPractice();if(p==='progress')renderProgress();if(p==='lessons')renderLessons();if(p==='home')renderStats();window.scrollTo({top:0,behavior:'smooth'})}document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showPage(b.dataset.page));$('level').onchange=()=>{renderStats();renderPractice();$('mockInfo').textContent='Selected: '+level()+'; official practice length and time limit shown above.'};
 function renderStats(){$('stats').innerHTML=`<div class="stat"><span class="muted small">Questions answered</span><strong>${state.answered}</strong></div><div class="stat"><span class="muted small">Correct answers</span><strong>${state.correct}</strong></div><div class="stat"><span class="muted small">Accuracy</span><strong>${state.answered?Math.round(state.correct/state.answered*100):0}%</strong></div><div class="stat"><span class="muted small">Daily challenges completed</span><strong>${state.daily}</strong></div>`}
 function renderLessons(){$('lessonList').innerHTML=lessons.filter(l=>!((l[0]==='Analytical Ability'&&level()!=='professional')||(l[0]==='Clerical Ability'&&level()!=='subprofessional'))).map(l=>`<div class="lesson"><div class="tag">${l[0]}</div><h3>${l[1]}</h3><p>${l[2]}</p><details><summary>Study tip</summary><p class="muted">${l[3]}</p></details></div>`).join('')}
 function renderPractice(){let p=pool($('subjectFilter').value);if(!$('practiceArea').dataset.ready){$('practiceArea').dataset.ready='1'}$('practiceArea').innerHTML=`<p class="muted small">${p.length} original questions available for this level and filter.</p><button class="btn" id="newPractice">Load random question</button><div id="practiceQuestion"></div>`;$('newPractice').onclick=()=>startQuiz([shuffle(p)[0]],'practice','practiceQuestion')}
@@ -92,13 +92,101 @@ $('startMock').onclick=()=>{let n=level()==='professional'?150:145;let bank=pool
 function renderProgress(){let pct=state.answered?Math.round(state.correct/state.answered*100):0;$('progressArea').innerHTML=`<div class="grid"><div class="stat"><span class="muted small">Total answered</span><strong>${state.answered}</strong></div><div class="stat"><span class="muted small">Overall accuracy</span><strong>${pct}%</strong></div><div class="stat"><span class="muted small">Study sessions</span><strong>${state.sessions}</strong></div><div class="stat"><span class="muted small">Best session</span><strong>${state.best}%</strong></div></div><h3>Recent sessions</h3>${state.history.length?state.history.map(h=>`<div class="lesson"><b>${h.mode.toUpperCase()} · ${h.level}</b><div class="muted small">${h.date} · ${h.right}/${h.total} correct · ${h.pct}%</div></div>`).join(''):'<p class="muted">No completed sessions yet. Start practicing to build your history.</p>'}`;let entries=Object.entries(state.subjectStats||{}).sort((a,b)=>(b[1].answered?b[1].correct/b[1].answered:0)-(a[1].answered?a[1].correct/a[1].answered:0));$('subjectAnalytics').innerHTML=`<h3 style="margin-top:24px">Subject-specific performance</h3><p class="muted small">Accuracy is calculated from completed practice, daily, and mock questions.</p>${entries.length?entries.map(([name,v])=>{let a=v.answered||0,c=v.correct||0,p=a?Math.round(c/a*100):0;return `<div class="lesson"><div class="row" style="justify-content:space-between"><b>${name}</b><b>${p}%</b></div><div class="bar"><span style="width:${p}%"></span></div><div class="muted small">${c} correct / ${a} answered</div></div>`}).join(''):'<p class="muted">Complete a practice set to see your subject analytics.</p>'}`}
 $('resetProgress').onclick=()=>{if(confirm('Delete all saved progress from this browser?')){state={answered:0,correct:0,sessions:0,daily:0,best:0,history:[],subjectStats:{}};save();renderProgress()}};
 // Supabase authentication and cross-device progress synchronization.
-function setCloudStatus(msg,connected=false){$('cloudStatus').textContent=msg;$('cloudBadge').textContent=connected?'Cloud connected':'Local mode'}
-function initSupabase(){const url=$('supabaseUrl').value.trim(),key=$('supabaseKey').value.trim();if(!url||!key){setCloudStatus('Enter your Supabase project URL and public anon/publishable key.');return false}try{supabaseClient=window.supabase.createClient(url,key);localStorage.setItem('cyxSupabaseUrl',url);localStorage.setItem('cyxSupabaseKey',key);setCloudStatus('Supabase client configured. Sign in or create an account.');return true}catch(e){setCloudStatus('Could not initialize Supabase: '+e.message);return false}}
-function restoreSupabaseSettings(){ $('supabaseUrl').value=localStorage.getItem('cyxSupabaseUrl')||''; $('supabaseKey').value=localStorage.getItem('cyxSupabaseKey')||'';if($('supabaseUrl').value&&$('supabaseKey').value)initSupabase() }
-async function cloudAuth(kind){if(!supabaseClient&&!initSupabase())return;const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!email||!password){setCloudStatus('Enter your email and password.');return}try{let result=kind==='signup'?await supabaseClient.auth.signUp({email,password}):await supabaseClient.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(result.data.user){cloudUser=result.data.user;if(!result.data.session&&kind==='signup'){setCloudStatus('Account created. Check your email if confirmation is enabled, then sign in.');return}setCloudStatus('Signed in as '+cloudUser.email+'. Loading saved progress…',true);await pullCloudProgress();setCloudStatus('Cloud sync active for '+cloudUser.email,true);renderStats();if(!$('progress').classList.contains('hidden'))renderProgress()}}catch(e){setCloudStatus('Authentication error: '+e.message)}}
-async function pullCloudProgress(){if(!supabaseClient||!cloudUser)return;const {data,error}=await supabaseClient.from('user_progress').select('progress').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;if(data&&data.progress){const cloud=data.progress;const local=state; if((cloud.updatedAt||'')>(local.updatedAt||''))state={...cloud,subjectStats:cloud.subjectStats||{}};else queueCloudSave();localStorage.setItem('cyxCSE',JSON.stringify(state));renderStats()}}
-function queueCloudSave(){clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloudProgress,900)}
-async function pushCloudProgress(){if(!supabaseClient||!cloudUser)return;state.updatedAt=new Date().toISOString();localStorage.setItem('cyxCSE',JSON.stringify(state));const {error}=await supabaseClient.from('user_progress').upsert({user_id:cloudUser.id,progress:state,updated_at:state.updatedAt},{onConflict:'user_id'});if(error)setCloudStatus('Local save succeeded; cloud sync failed: '+error.message,true);else setCloudStatus('Progress synced to your account at '+new Date().toLocaleTimeString(),true)}
-$('cloudSignup').onclick=()=>cloudAuth('signup');$('cloudSignin').onclick=()=>cloudAuth('signin');$('cloudSignout').onclick=async()=>{if(supabaseClient){await supabaseClient.auth.signOut();cloudUser=null;setCloudStatus('Signed out. Progress remains saved locally.')} };restoreSupabaseSettings();
+function setCloudStatus(msg,connected=false){
+  $('cloudStatus').textContent=msg;
+  $('cloudBadge').textContent=connected?'Cloud connected':'Local mode';
+}
+function initSupabase(){
+  const url=$('supabaseUrl').value.trim();
+  const key=$('supabaseKey').value.trim();
+  if(!url||!key){setCloudStatus('Enter your Supabase project URL and public anon/publishable key.');return false;}
+  try{
+    if(!window.supabase||!window.supabase.createClient) throw new Error('Supabase library did not load. Refresh the page and try again.');
+    supabaseClient=window.supabase.createClient(url,key);
+    localStorage.setItem('cyxSupabaseUrl',url);
+    localStorage.setItem('cyxSupabaseKey',key);
+    setCloudStatus('Supabase is configured. Sign in to load your saved progress.');
+    return true;
+  }catch(e){setCloudStatus('Could not initialize Supabase: '+e.message);return false;}
+}
+function restoreSupabaseSettings(){
+  $('supabaseUrl').value=localStorage.getItem('cyxSupabaseUrl')||'';
+  $('supabaseKey').value=localStorage.getItem('cyxSupabaseKey')||'';
+  if($('supabaseUrl').value&&$('supabaseKey').value)initSupabase();
+}
+function hasProgress(p){
+  return !!(p && ((p.answered||0)>0 || (p.correct||0)>0 || (p.sessions||0)>0 || (p.daily||0)>0 || (p.history||[]).length || Object.keys(p.subjectStats||{}).length));
+}
+async function pullCloudProgress(){
+  if(!supabaseClient||!cloudUser) return;
+  setCloudStatus('Checking your saved cloud progress...',true);
+  const {data,error}=await supabaseClient.from('user_progress')
+    .select('progress,updated_at').eq('user_id',cloudUser.id).maybeSingle();
+  if(error) throw error;
+  if(data && data.progress){
+    const cloud={...data.progress};
+    cloud.subjectStats=cloud.subjectStats||{};
+    cloud.history=Array.isArray(cloud.history)?cloud.history:[];
+    if(!cloud.updatedAt && data.updated_at) cloud.updatedAt=data.updated_at;
+    const localTime=Date.parse(state.updatedAt||'')||0;
+    const cloudTime=Date.parse(cloud.updatedAt||'')||0;
+    // If timestamps are tied or missing, prefer the existing cloud record so a new device
+    // cannot overwrite established account progress with its empty local state.
+    if(cloudTime>=localTime || !hasProgress(state)){
+      state={...state,...cloud};
+      localStorage.setItem('cyxCSE',JSON.stringify(state));
+      setCloudStatus('Your saved progress has been loaded from the cloud.',true);
+    }else{
+      await pushCloudProgress();
+    }
+  }else{
+    // First sync for this account: upload the local progress currently on this device.
+    await pushCloudProgress();
+  }
+  renderStats();
+  renderLessons();
+  renderPractice();
+  if(!$('progress').classList.contains('hidden')) renderProgress();
+}
+async function cloudAuth(kind){
+  if(!supabaseClient&&!initSupabase())return;
+  const email=$('cloudEmail').value.trim();
+  const password=$('cloudPassword').value;
+  if(!email||!password){setCloudStatus('Enter your email and password.');return;}
+  try{
+    const result=kind==='signup'
+      ? await supabaseClient.auth.signUp({email,password})
+      : await supabaseClient.auth.signInWithPassword({email,password});
+    if(result.error)throw result.error;
+    if(!result.data.user)return;
+    cloudUser=result.data.user;
+    if(!result.data.session&&kind==='signup'){
+      setCloudStatus('Account created. Check your email if confirmation is enabled, then sign in.');
+      return;
+    }
+    setCloudStatus('Signed in. Loading your saved progress...',true);
+    await pullCloudProgress();
+    setCloudStatus('Cloud sync active for '+(cloudUser.email||'your account'),true);
+  }catch(e){setCloudStatus('Cloud sign-in/sync error: '+e.message);}
+}
+function queueCloudSave(){
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(()=>{pushCloudProgress().catch(e=>setCloudStatus('Cloud sync failed: '+e.message,true));},900);
+}
+async function pushCloudProgress(){
+  if(!supabaseClient||!cloudUser)return;
+  state.updatedAt=new Date().toISOString();
+  localStorage.setItem('cyxCSE',JSON.stringify(state));
+  const {error}=await supabaseClient.from('user_progress').upsert({
+    user_id:cloudUser.id,
+    progress:state,
+    updated_at:state.updatedAt
+  },{onConflict:'user_id'});
+  if(error)throw error;
+  setCloudStatus('Progress synced to your account at '+new Date().toLocaleTimeString(),true);
+}
+$('cloudSignup').onclick=()=>cloudAuth('signup');$('cloudSignin').onclick=()=>cloudAuth('signin');$('cloudSignout').onclick=async()=>{if(supabaseClient){try{await supabaseClient.auth.signOut();}catch(e){setCloudStatus('Sign-out error: '+e.message);return;}cloudUser=null;clearTimeout(cloudTimer);setCloudStatus('Signed out. Progress remains saved locally.');}};
+restoreSupabaseSettings();
 renderStats();renderLessons();renderPractice();
+(async()=>{if(!supabaseClient)return;try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(data.session){cloudUser=data.session.user;await pullCloudProgress();setCloudStatus('Cloud sync active for '+(cloudUser.email||'your account'),true);}}catch(e){cloudUser=null;setCloudStatus('Could not restore cloud session: '+e.message);}})();
 </script></body></html>
